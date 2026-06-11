@@ -1,0 +1,13 @@
+{
+  "name": "灯守班帳簿",
+  "short_name": "灯守班帳簿",
+  "description": "競馬予想の期待値分析・戦績記録・検証ループ",
+  "display": "standalone",
+  "start_url": ".",
+  "background_color": "#15181E",
+  "theme_color": "#15181E",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

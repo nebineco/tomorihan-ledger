@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>灯守班帳簿</title>
+<meta name="theme-color" content="#15181E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="灯守班帳簿">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&display=swap');
+:root{
+  --night:#15181E; --night-soft:#1C2026; --line:#2A2F38;
+  --paper:#F1E9D6; --paper-dim:#E4DAC2; --ink:#2B2520; --ink-soft:#6B6052;
+  --lamp:#E8842C; --lamp-dim:#B5661F; --turf:#4E8A5C;
+  --win:#C9442A; --lose:#5B6B8C; --lose-l:#8FA3CC;
+  --text:#D8DADF; --text-dim:#8A8F99;
+  --f-disp:'Shippori Mincho','Hiragino Mincho ProN','Yu Mincho',serif;
+  --f-body:'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;
+  --f-num:'Courier New',monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--night);color:var(--text);font-family:var(--f-body);
+  padding-bottom:max(96px, env(safe-area-inset-bottom));}
+input,select,textarea,button{font-family:inherit;font-size:15px}
+input,select,textarea{background:#FBF6EA;border:1px solid #C9BD9F;border-radius:6px;
+  padding:9px 10px;color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--lamp);outline-offset:1px}
+::placeholder{color:#A89B7E}
+button{cursor:pointer;border:none;background:none;color:inherit;padding:0}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
+.disp{font-family:var(--f-disp)}
+
+/* ===== ヘッダー ===== */
+header{display:flex;gap:16px;align-items:stretch;padding-top:max(26px, env(safe-area-inset-top))}
+.title-v{writing-mode:vertical-rl;font-family:var(--f-disp);font-weight:800;font-size:26px;
+  letter-spacing:.35em;color:var(--paper);border-right:2px solid var(--lamp);padding-right:10px;line-height:1}
+.total-net{font-size:34px;font-weight:700;line-height:1.15}
+.hdr-sub{display:flex;gap:14px;margin-top:4px;font-size:13px;color:var(--text-dim)}
+.hdr-roi{color:var(--lamp);font-size:16px;font-weight:700}
+.savestate{font-size:11px;color:var(--text-dim);min-width:52px;text-align:right;padding-top:2px}
+
+/* ===== 心得帯 ===== */
+.const-btn{width:100%;text-align:left;background:var(--night-soft);border:1px solid var(--line);
+  border-left:3px solid var(--turf);border-radius:8px;padding:9px 12px;color:var(--text-dim);
+  font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.const-body{background:var(--night-soft);border:1px solid var(--line);border-top:none;
+  border-radius:0 0 8px 8px;padding:10px 14px;font-size:13px}
+
+/* ===== タブ ===== */
+nav{display:flex;gap:8px;margin-top:14px}
+.tab{flex:1;padding:9px 0;border-radius:8px;font-size:15px;font-weight:700;
+  font-family:var(--f-disp);letter-spacing:.15em;background:var(--night-soft);
+  color:var(--text-dim);border:1px solid var(--line)}
+.tab.on{background:var(--lamp);color:#1A1006;border-color:var(--lamp)}
+.tab-mini{flex:0 0 auto;padding:9px 12px;border-radius:8px;font-size:12px;
+  background:var(--night-soft);color:var(--text-dim);border:1px solid var(--line)}
+
+/* ===== カード（帳簿紙） ===== */
+.race-card{background:linear-gradient(175deg,#F5EEDC 0%,var(--paper) 60%,var(--paper-dim) 100%);
+  color:var(--ink);border-radius:10px;overflow:hidden;border:1px solid #D6CAA8;
+  box-shadow:0 2px 14px rgba(0,0,0,.45);margin-bottom:12px}
+.race-head{width:100%;text-align:left;padding:12px 14px 10px;display:block}
+.badge{font-size:11px;font-weight:700;color:#fff;border-radius:4px;padding:2px 7px;letter-spacing:.1em}
+.badge-line{font-size:11px;font-weight:700;border-radius:4px;padding:1px 7px;border:1px solid currentColor}
+.race-name{font-family:var(--f-disp);font-weight:800;font-size:18px;margin-top:4px;line-height:1.3}
+.race-body{padding:0 14px 14px;border-top:1px dashed #C9BD9F}
+table{width:100%;font-size:13px;margin-top:10px;border-collapse:collapse}
+th{text-align:left;color:var(--ink-soft);font-size:11px;padding-bottom:4px;font-weight:400}
+td{padding:5px 0;border-top:1px solid #E0D6BA}
+.note{margin-top:10px;font-size:13px;line-height:1.7}
+.note-label{font-size:10.5px;font-weight:700;letter-spacing:.12em;margin-bottom:2px}
+.note-body{white-space:pre-wrap}
+.btn-ink{background:var(--ink);color:var(--paper);border-radius:6px;padding:8px 18px;
+  font-size:13.5px;font-weight:700;font-family:var(--f-disp);letter-spacing:.1em}
+.btn-ghost{border:1px solid var(--ink-soft);color:var(--ink-soft);border-radius:6px;padding:7px 14px;font-size:13px}
+.btn-ghost-d{border:1px solid var(--text-dim);color:var(--text-dim);border-radius:6px;padding:7px 14px;font-size:13px}
+.btn-lamp{background:var(--lamp);color:#1A1006;border-radius:8px;padding:12px 0;font-weight:800;
+  font-size:15px;font-family:var(--f-disp);letter-spacing:.15em;width:100%}
+.btn-lamp:disabled{background:#D8CCAA;cursor:default}
+.linklike{color:var(--ink-soft);font-size:12px;text-decoration:underline}
+
+/* ===== 追加ボタン ===== */
+#fab{position:fixed;bottom:max(22px, env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  background:var(--lamp);color:#1A1006;border-radius:999px;padding:13px 30px;font-size:16px;
+  font-weight:800;font-family:var(--f-disp);letter-spacing:.12em;box-shadow:0 4px 24px #E8842C55;z-index:10}
+
+/* ===== モーダル ===== */
+.modal-bg{position:fixed;inset:0;background:rgba(10,12,16,.82);z-index:50;
+  display:flex;align-items:flex-end;justify-content:center}
+.modal{width:100%;max-width:640px;max-height:92vh;overflow-y:auto;background:var(--paper);
+  color:var(--ink);border-radius:14px 14px 0 0;padding:18px 16px max(24px, env(safe-area-inset-bottom))}
+.modal h2{font-family:var(--f-disp);font-weight:800;font-size:17px;letter-spacing:.15em;margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2b{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.field-label{display:block;font-size:11px;font-weight:700;color:var(--ink-soft);margin-bottom:3px;letter-spacing:.06em}
+.bet-box{background:#FBF6EA;border:1px solid #DDD2B4;border-radius:8px;padding:10px;margin-bottom:8px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:9px 0;border-radius:8px;font-size:13.5px;font-weight:700;
+  border:1.5px solid #C9BD9F;color:var(--ink-soft);background:transparent}
+.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.ev-line{font-size:12.5px;font-weight:700}
+.market-hint{font-size:11.5px;color:var(--ink-soft);margin-top:3px}
+
+/* ===== 統計 ===== */
+.stat-card{background:var(--night-soft);border:1px solid var(--line);border-radius:10px;
+  padding:12px 14px;margin-bottom:14px}
+.stat-title{font-family:var(--f-disp);font-weight:700;font-size:14px;color:var(--paper-dim);
+  letter-spacing:.12em;margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.row{display:flex;justify-content:space-between;padding:4px 0;font-size:13.5px}
+.row .k{color:var(--text-dim)}
+
+/* ===== 教訓 ===== */
+.lesson{background:linear-gradient(175deg,#F5EEDC,var(--paper));color:var(--ink);border-radius:10px;
+  padding:12px 14px;display:flex;gap:12px;align-items:flex-start;border:1px solid #D6CAA8;
+  box-shadow:0 2px 10px rgba(0,0,0,.4);margin-bottom:10px}
+.lesson-num{font-family:var(--f-disp);font-weight:800;font-size:22px;color:var(--lamp-dim);line-height:1;padding-top:2px}
+
+.empty{text-align:center;padding:56px 20px;color:var(--text-dim);font-size:13.5px;line-height:1.8}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-v">灯守班帳簿</div>
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center">
+      <div style="font-size:12px;color:var(--text-dim);letter-spacing:.1em">累計収支</div>
+      <div class="total-net num" id="hdr-net">—</div>
+      <div class="hdr-sub num">
+        <span>回収率 <b class="hdr-roi num" id="hdr-roi">—</b></span>
+        <span id="hdr-count"></span>
+      </div>
+    </div>
+    <div class="savestate" id="savestate"></div>
+  </header>
+
+  <div style="margin-top:10px">
+    <button class="const-btn" id="const-btn">
+      <span><b style="color:var(--turf)">班の心得</b>　楽しむことが大前提。本気こそが楽しさを濃くする。見送りも一手。</span>
+      <span style="color:var(--turf)" id="const-arrow">▾</span>
+    </button>
+    <div class="const-body" id="const-body" style="display:none"></div>
+  </div>
+
+  <nav>
+    <button class="tab on" data-tab="ledger">帳簿</button>
+    <button class="tab" data-tab="stats">統計</button>
+    <button class="tab" data-tab="lessons">教訓</button>
+    <button class="tab-mini" id="backup-btn" title="控え（エクスポート/インポート）">控</button>
+  </nav>
+
+  <main id="main" style="padding-top:14px"></main>
+</div>
+
+<button id="fab">＋ レースを記す</button>
+<div id="modal-root"></div>
+
+<script>
+/* ============================================================
+   灯守班帳簿 — 単体ブラウザ版
+   班長：游理 / 予想担当：灯
+   ============================================================ */
+const BET_TYPES=["単勝","複勝","枠連","馬連","ワイド","馬単","三連複","三連単"];
+const RACE_KINDS=["検証戦","本決戦","単発"];
+const KEY="tomoshihan-ledger-v1";
+const KANJI=["一","二","三","四","五","六","七","八","九","十"];
+
+const INITIAL={
+  races:[],
+  lessons:[
+    {id:"l1",text:"消すんじゃなく割り引く",source:"東京ダービー 初戦",date:"2026-06-10"},
+    {id:"l2",text:"切る時も直感欄に聞く",source:"東京ダービー 初戦",date:"2026-06-10"},
+    {id:"l3",text:"幹より枝を太くしない",source:"東京ダービー 初戦",date:"2026-06-10"},
+  ]
+};
+
+let data=load();
+let tab="ledger";
+let openCards=new Set();
+
+/* ---------- 永続化 ---------- */
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return JSON.parse(JSON.stringify(INITIAL));
+}
+function save(){
+  const el=document.getElementById("savestate");
+  try{
+    localStorage.setItem(KEY,JSON.stringify(data));
+    el.textContent="記帳済";el.style.color="var(--text-dim)";
+    setTimeout(()=>{el.textContent=""},1500);
+  }catch(e){
+    el.textContent="保存失敗";el.style.color="var(--win)";
+  }
+}
+function commit(){save();renderAll();}
+
+/* ---------- util ---------- */
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const yen=n=>(n<0?"−":n>0?"+":"")+"¥"+Math.abs(n).toLocaleString("ja-JP");
+const yenP=n=>"¥"+Math.abs(n).toLocaleString("ja-JP");
+
+function raceTotals(r){
+  if(r.status==="pass")return{stake:0,returned:0,net:0,hits:0,bets:0};
+  const stake=r.bets.reduce((s,b)=>s+(Number(b.stake)||0),0);
+  const returned=r.bets.reduce((s,b)=>s+(Number(b.returned)||0),0);
+  const hits=r.bets.filter(b=>b.hit).length;
+  return{stake,returned,net:returned-stake,hits,bets:r.bets.length};
+}
+function aggregate(races,filter=()=>true){
+  const settled=races.filter(r=>r.settled&&r.status!=="pass"&&filter(r));
+  let stake=0,returned=0,betCount=0,hitBets=0,raceHit=0;
+  settled.forEach(r=>{
+    const t=raceTotals(r);
+    stake+=t.stake;returned+=t.returned;betCount+=t.bets;hitBets+=t.hits;
+    if(t.hits>0)raceHit++;
+  });
+  return{n:settled.length,stake,returned,net:returned-stake,
+    roi:stake>0?returned/stake*100:null,betCount,hitBets,
+    raceHitRate:settled.length?raceHit/settled.length*100:null,
+    betHitRate:betCount?hitBets/betCount*100:null};
+}
+
+/* ---------- ヘッダー・心得 ---------- */
+function renderHeader(){
+  const t=aggregate(data.races);
+  const net=document.getElementById("hdr-net");
+  net.textContent=yen(t.net);
+  net.style.color=t.net>0?"var(--win)":t.net<0?"var(--lose-l)":"var(--text)";
+  document.getElementById("hdr-roi").textContent=t.roi===null?"—":t.roi.toFixed(1)+"%";
+  document.getElementById("hdr-count").textContent="決算 "+t.n+"戦";
+}
+function renderConst(){
+  const three=data.lessons.slice(0,3);
+  document.getElementById("const-body").innerHTML=
+    three.map((l,i)=>`<div style="padding:4px 0;display:flex;gap:8px">
+      <span style="color:var(--lamp);font-family:var(--f-disp);font-weight:700">${KANJI[i]}、</span>
+      <span>${esc(l.text)}</span></div>`).join("")+
+    `<div style="margin-top:6px;font-size:11.5px;color:var(--text-dim)">
+      負けを物語化して矮小化しない。安全圏に先に着地しない。直感も強いシグナル。</div>`;
+}
+document.getElementById("const-btn").onclick=()=>{
+  const b=document.getElementById("const-body");
+  const show=b.style.display==="none";
+  b.style.display=show?"block":"none";
+  document.getElementById("const-arrow").textContent=show?"▴":"▾";
+};
+
+/* ---------- タブ ---------- */
+document.querySelectorAll(".tab").forEach(btn=>{
+  btn.onclick=()=>{
+    tab=btn.dataset.tab;
+    document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b===btn));
+    renderAll();
+  };
+});
+
+/* ---------- メイン描画 ---------- */
+function renderAll(){
+  renderHeader();renderConst();
+  const m=document.getElementById("main");
+  document.getElementById("fab").style.display=tab==="ledger"?"block":"none";
+  if(tab==="ledger")renderLedger(m);
+  else if(tab==="stats")renderStats(m);
+  else renderLessons(m);
+}
+
+/* ============================================================
+   帳簿タブ
+   ============================================================ */
+function renderLedger(m){
+  if(!data.races.length){
+    m.innerHTML=`<div class="empty">
+      <div class="disp" style="font-size:18px;color:var(--paper-dim);margin-bottom:8px">まだ白紙だ</div>
+      下の「レースを記す」から初陣を書き込め。<br>買う前に直感欄を埋めるのが班の流儀だ。</div>`;
+    return;
+  }
+  m.innerHTML="";
+  data.races.forEach(r=>m.appendChild(raceCard(r)));
+}
+
+function raceCard(r){
+  const t=raceTotals(r);
+  const isPass=r.status==="pass";
+  const isOpen=openCards.has(r.id)||(!r.settled&&!openCards.has("closed:"+r.id));
+  const kindColor=r.kind==="本決戦"?"var(--win)":r.kind==="検証戦"?"var(--turf)":"var(--ink-soft)";
+  const card=document.createElement("div");
+  card.className="race-card";
+
+  let headRight="";
+  if(r.settled&&!isPass){
+    const c=t.net>0?"var(--win)":t.net<0?"var(--lose)":"var(--ink-soft)";
+    headRight=`<div class="num" style="font-size:20px;font-weight:700;color:${c}">${yen(t.net)}</div>`;
+  }else if(!isPass){
+    headRight=`<div class="num" style="font-size:14px;color:var(--ink-soft)">投 ${yenP(t.stake)}</div>`;
+  }
+
+  card.innerHTML=`
+  <button class="race-head">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+      <div style="min-width:0">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="badge" style="background:${kindColor}">${esc(r.kind)}</span>
+          ${isPass?'<span class="badge-line" style="color:var(--ink-soft)">見送り</span>':""}
+          ${(!r.settled&&!isPass)?'<span class="badge-line" style="color:var(--lamp-dim)">出走前</span>':""}
+          <span class="num" style="font-size:11.5px;color:var(--ink-soft)">${esc(r.date)}</span>
+        </div>
+        <div class="race-name">${esc(r.name)||"（無題）"}
+          ${r.course?`<span style="font-size:12.5px;font-weight:500;color:var(--ink-soft);margin-left:8px">${esc(r.course)}</span>`:""}
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">${headRight}
+        <div style="font-size:12px;color:var(--ink-soft)">${isOpen?"たたむ ▴":"ひらく ▾"}</div>
+      </div>
+    </div>
+  </button>
+  <div class="race-body" style="display:${isOpen?"block":"none"}"></div>`;
+
+  card.querySelector(".race-head").onclick=()=>{
+    if(isOpen){openCards.delete(r.id);openCards.add("closed:"+r.id);}
+    else{openCards.add(r.id);openCards.delete("closed:"+r.id);}
+    renderAll();
+  };
+
+  if(isOpen)fillRaceBody(card.querySelector(".race-body"),r);
+  return card;
+}
+
+function fillRaceBody(body,r){
+  const isPass=r.status==="pass";
+  let html="";
+  if(!isPass&&r.bets.length){
+    html+=`<table><thead><tr><th>式別・買い目</th><th style="text-align:right">投</th>
+      <th style="text-align:right">EV</th><th style="text-align:right">払戻</th></tr></thead><tbody>`;
+    r.bets.forEach(b=>{
+      const ev=(b.odds&&b.subjP)?Number(b.odds)*Number(b.subjP)/100:null;
+      const evC=ev===null?"var(--ink-soft)":ev>=1?"var(--turf)":"var(--lose)";
+      html+=`<tr>
+        <td><b>${esc(b.betType)}</b> ${esc(b.horses)}${b.odds?`<span style="color:var(--ink-soft);font-size:11.5px">（${esc(b.odds)}倍）</span>`:""}</td>
+        <td class="num" style="text-align:right">${yenP(Number(b.stake)||0)}</td>
+        <td class="num" style="text-align:right;color:${evC}">${ev===null?"—":ev.toFixed(2)}</td>
+        <td class="num" style="text-align:right;${b.hit?"font-weight:700;color:var(--win)":"color:var(--ink-soft)"}">
+          ${r.settled?(b.hit?yenP(Number(b.returned)||0):"✕"):"—"}</td></tr>`;
+    });
+    html+=`</tbody></table>`;
+  }
+  if(r.intuition){
+    let badge="";
+    if(r.settled&&r.intuitionResult){
+      const bg=r.intuitionResult==="hit"?"var(--turf)":"var(--lose)";
+      badge=`<span style="margin-left:8px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:4px;background:${bg};color:#fff">
+        ${r.intuitionResult==="hit"?"直感的中":"直感外れ"}</span>`;
+    }
+    html+=`<div class="note"><div class="note-label" style="color:var(--lamp-dim)">直感欄（買う前）</div>
+      <div class="note-body">${esc(r.intuition)}${badge}</div></div>`;
+  }
+  if(isPass&&r.passReason)
+    html+=`<div class="note"><div class="note-label" style="color:var(--ink-soft)">見送りの理由</div>
+      <div class="note-body">${esc(r.passReason)}</div></div>`;
+  if(r.review)
+    html+=`<div class="note"><div class="note-label" style="color:var(--turf)">検証メモ（レース後）</div>
+      <div class="note-body">${esc(r.review)}</div></div>`;
+
+  html+=`<div style="display:flex;gap:8px;margin-top:12px;align-items:center" class="actions"></div>`;
+  body.innerHTML=html;
+
+  const act=body.querySelector(".actions");
+  if(!r.settled&&!isPass){
+    const settleBtn=document.createElement("button");
+    settleBtn.className="btn-ink";settleBtn.textContent="決算する";
+    settleBtn.onclick=()=>openSettleModal(r);
+    act.appendChild(settleBtn);
+  }
+  const editBtn=document.createElement("button");
+  editBtn.className="btn-ghost";editBtn.textContent="編集";
+  editBtn.onclick=()=>openRaceModal(r);
+  act.appendChild(editBtn);
+
+  const delBtn=document.createElement("button");
+  delBtn.className="linklike";delBtn.textContent="この頁を破る";
+  delBtn.style.marginLeft="auto";
+  delBtn.onclick=()=>{
+    act.innerHTML="";
+    const span=document.createElement("span");
+    span.style.cssText="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-left:auto";
+    span.innerHTML=`破るのか？`;
+    const yes=document.createElement("button");
+    yes.textContent="破る";
+    yes.style.cssText="background:var(--win);color:#fff;border-radius:6px;padding:6px 10px;font-size:12px";
+    yes.onclick=()=>{data.races=data.races.filter(x=>x.id!==r.id);commit();};
+    const no=document.createElement("button");
+    no.textContent="やめる";no.className="btn-ghost";no.style.fontSize="12px";
+    no.onclick=()=>renderAll();
+    span.appendChild(yes);span.appendChild(no);
+    act.appendChild(span);
+  };
+  act.appendChild(delBtn);
+}
+
+/* ============================================================
+   レース作成・編集モーダル
+   ============================================================ */
+document.getElementById("fab").onclick=()=>openRaceModal(null);
+
+function betRowHtml(b){
+  return `<div class="bet-box" data-bid="${b.id}">
+    <div class="grid2b" style="grid-template-columns:100px 1fr">
+      <select class="f-bettype">${BET_TYPES.map(t=>`<option ${t===b.betType?"selected":""}>${t}</option>`).join("")}</select>
+      <input class="f-horses" value="${esc(b.horses)}" placeholder="馬番（例：7-12）">
+    </div>
+    <div class="grid3" style="margin-top:8px">
+      <label><span class="field-label">金額¥</span><input class="f-stake" type="number" inputmode="numeric" value="${esc(b.stake)}" placeholder="100"></label>
+      <label><span class="field-label">オッズ</span><input class="f-odds" type="number" inputmode="decimal" step="0.1" value="${esc(b.odds)}" placeholder="8.4"></label>
+      <label><span class="field-label">主観勝率%</span><input class="f-subjp" type="number" inputmode="numeric" value="${esc(b.subjP)}" placeholder="15"></label>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:7px">
+      <div>
+        <div class="ev-line num f-evline" style="color:var(--ink-soft)">EV —</div>
+        <div class="market-hint f-market"></div>
+      </div>
+      <button class="linklike f-removebet">この買い目を消す</button>
+    </div>
+  </div>`;
+}
+
+function wireBetBox(box){
+  const odds=box.querySelector(".f-odds"),subjp=box.querySelector(".f-subjp");
+  const evline=box.querySelector(".f-evline"),market=box.querySelector(".f-market");
+  const update=()=>{
+    const o=Number(odds.value),p=Number(subjp.value);
+    if(o>0){
+      const imp=100/o;
+      market.textContent=`市場の見立て：勝率 約${imp.toFixed(1)}%（これが損益分岐。お前の読みがこれより上なら買い）`;
+    }else market.textContent="";
+    if(o>0&&p>0){
+      const ev=o*p/100;
+      evline.textContent=`EV ${ev.toFixed(2)} ${ev>=1?"◎":"△"}`;
+      evline.style.color=ev>=1?"var(--turf)":"var(--lose)";
+    }else{evline.textContent="EV —";evline.style.color="var(--ink-soft)";}
+  };
+  odds.oninput=update;subjp.oninput=update;update();
+  box.querySelector(".f-removebet").onclick=()=>{
+    const all=box.parentElement.querySelectorAll(".bet-box");
+    if(all.length>1)box.remove();
+  };
+}
+
+function openRaceModal(existing){
+  const r=existing?JSON.parse(JSON.stringify(existing)):{
+    id:uid(),date:new Date().toISOString().slice(0,10),name:"",course:"",kind:"本決戦",
+    status:"bet",passReason:"",
+    bets:[{id:uid(),betType:"単勝",horses:"",stake:"",odds:"",subjP:"",hit:false,returned:""}],
+    intuition:"",review:"",intuitionResult:"",settled:false};
+
+  const root=document.getElementById("modal-root");
+  root.innerHTML=`<div class="modal-bg"><div class="modal">
+    <h2>${existing?"頁を直す":"新しい頁"}</h2>
+    <div class="grid2">
+      <label><span class="field-label">日付</span><input id="m-date" type="date" value="${esc(r.date)}"></label>
+      <label><span class="field-label">区分</span>
+        <select id="m-kind">${RACE_KINDS.map(k=>`<option ${k===r.kind?"selected":""}>${k}</option>`).join("")}</select></label>
+    </div>
+    <div class="grid2b" style="margin-top:10px">
+      <label><span class="field-label">レース名</span><input id="m-name" value="${esc(r.name)}" placeholder="宝塚記念"></label>
+      <label><span class="field-label">競馬場</span><input id="m-course" value="${esc(r.course)}" placeholder="阪神"></label>
+    </div>
+    <div class="seg" style="margin-top:14px">
+      <button id="m-bet" class="${r.status==="bet"?"on":""}">買う</button>
+      <button id="m-pass" class="${r.status==="pass"?"on":""}">見送る（これも一手）</button>
+    </div>
+    <div id="m-passarea" style="margin-top:12px;display:${r.status==="pass"?"block":"none"}">
+      <label><span class="field-label">見送りの理由</span>
+      <textarea id="m-passreason" rows="3" placeholder="期待値が立たない／読み切れない／資金温存……理由を残すのが検証の種になる">${esc(r.passReason)}</textarea></label>
+    </div>
+    <div id="m-betarea" style="display:${r.status==="pass"?"none":"block"}">
+      <div style="margin-top:14px">
+        <div class="field-label" style="margin-bottom:6px">買い目　<span style="font-weight:400">EV＝オッズ×主観勝率。1.0超で青信号</span></div>
+        <div id="m-bets">${r.bets.map(betRowHtml).join("")}</div>
+        <button id="m-addbet" style="width:100%;border:1.5px dashed #B5A883;color:var(--ink-soft);border-radius:8px;padding:9px 0;font-size:13px;font-weight:700">＋ 買い目を足す</button>
+        <div class="num" style="text-align:right;margin-top:8px;font-size:13px">合計投資 <b id="m-total">¥0</b></div>
+      </div>
+      <div style="margin-top:12px">
+        <label><span class="field-label">直感欄（買う前に書く。「なんか好き」も強いシグナル）</span>
+        <textarea id="m-intuition" rows="2" placeholder="例：理屈は薄いが7番の気配がなんか好き">${esc(r.intuition)}</textarea></label>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button id="m-save" class="btn-lamp" style="flex:1">${r.status==="pass"?"見送りを記す":"この頁を綴じる"}</button>
+      <button id="m-cancel" class="btn-ghost" style="padding:12px 18px">やめる</button>
+    </div>
+  </div></div>`;
+
+  const bg=root.querySelector(".modal-bg");
+  bg.onclick=e=>{if(e.target===bg)root.innerHTML="";};
+  document.getElementById("m-cancel").onclick=()=>root.innerHTML="";
+
+  const updateTotal=()=>{
+    let s=0;
+    root.querySelectorAll(".f-stake").forEach(i=>s+=Number(i.value)||0);
+    document.getElementById("m-total").textContent=yenP(s);
+  };
+  root.querySelectorAll(".bet-box").forEach(wireBetBox);
+  root.addEventListener("input",e=>{if(e.target.classList.contains("f-stake"))updateTotal();});
+  updateTotal();
+
+  document.getElementById("m-addbet").onclick=()=>{
+    const div=document.createElement("div");
+    div.innerHTML=betRowHtml({id:uid(),betType:"単勝",horses:"",stake:"",odds:"",subjP:""});
+    const box=div.firstElementChild;
+    document.getElementById("m-bets").appendChild(box);
+    wireBetBox(box);
+  };
+
+  const setStatus=st=>{
+    r.status=st;
+    document.getElementById("m-bet").classList.toggle("on",st==="bet");
+    document.getElementById("m-pass").classList.toggle("on",st==="pass");
+    document.getElementById("m-betarea").style.display=st==="pass"?"none":"block";
+    document.getElementById("m-passarea").style.display=st==="pass"?"block":"none";
+    document.getElementById("m-save").textContent=st==="pass"?"見送りを記す":"この頁を綴じる";
+  };
+  document.getElementById("m-bet").onclick=()=>setStatus("bet");
+  document.getElementById("m-pass").onclick=()=>setStatus("pass");
+
+  document.getElementById("m-save").onclick=()=>{
+    const name=document.getElementById("m-name").value.trim();
+    if(!name){document.getElementById("m-name").focus();return;}
+    r.date=document.getElementById("m-date").value;
+    r.kind=document.getElementById("m-kind").value;
+    r.name=name;
+    r.course=document.getElementById("m-course").value.trim();
+    if(r.status==="pass"){
+      r.passReason=document.getElementById("m-passreason").value;
+      r.bets=[];r.settled=true;
+    }else{
+      r.intuition=document.getElementById("m-intuition").value;
+      const bets=[];
+      root.querySelectorAll(".bet-box").forEach(box=>{
+        const old=r.bets.find(b=>b.id===box.dataset.bid)||{};
+        bets.push({
+          id:box.dataset.bid,
+          betType:box.querySelector(".f-bettype").value,
+          horses:box.querySelector(".f-horses").value.trim(),
+          stake:box.querySelector(".f-stake").value,
+          odds:box.querySelector(".f-odds").value,
+          subjP:box.querySelector(".f-subjp").value,
+          hit:old.hit||false,returned:old.returned||""
+        });
+      });
+      r.bets=bets;
+    }
+    const i=data.races.findIndex(x=>x.id===r.id);
+    if(i>=0)data.races[i]=r;else data.races.unshift(r);
+    openCards.add(r.id);
+    root.innerHTML="";
+    commit();
+  };
+}
+
+/* ============================================================
+   決算モーダル
+   ============================================================ */
+function openSettleModal(race){
+  const r=JSON.parse(JSON.stringify(race));
+  const root=document.getElementById("modal-root");
+  root.innerHTML=`<div class="modal-bg"><div class="modal">
+    <h2>決算入力 — ${esc(r.name)}</h2>
+    <div id="s-bets"></div>
+    ${r.intuition?`
+    <div style="margin-top:12px">
+      <div class="field-label" style="color:var(--lamp-dim)">直感の答え合わせ —「${esc(r.intuition.slice(0,40))}${r.intuition.length>40?"…":""}」</div>
+      <div class="seg" id="s-intuition">
+        <button data-v="hit">当たってた</button>
+        <button data-v="miss">外れてた</button>
+        <button data-v="">判定なし</button>
+      </div>
+    </div>`:""}
+    <div style="margin-top:12px">
+      <label><span class="field-label" style="color:var(--turf)">検証メモ — 何が当たって何がズレたか。物語化せず、そのまま書く</span>
+      <textarea id="s-review" rows="3" placeholder="例：本命の根拠は合ってたが、相手の絞り方が枝太りだった……">${esc(r.review)}</textarea></label>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button id="s-save" class="btn-lamp" style="flex:1">帳簿に記す</button>
+      <button id="s-cancel" class="btn-ghost" style="padding:12px 18px">戻る</button>
+    </div>
+  </div></div>`;
+
+  const bg=root.querySelector(".modal-bg");
+  bg.onclick=e=>{if(e.target===bg)root.innerHTML="";};
+  document.getElementById("s-cancel").onclick=()=>root.innerHTML="";
+
+  const betsEl=document.getElementById("s-bets");
+  r.bets.forEach(b=>{
+    const row=document.createElement("div");
+    row.style.cssText="display:flex;gap:8px;align-items:center;margin-bottom:7px;font-size:13px";
+    row.innerHTML=`
+      <button class="s-hit" style="flex-shrink:0;width:64px;padding:7px 0;border-radius:6px;font-weight:700;font-size:12.5px;
+        border:1.5px solid ${b.hit?"var(--win)":"#C9BD9F"};background:${b.hit?"var(--win)":"transparent"};color:${b.hit?"#fff":"var(--ink-soft)"}">
+        ${b.hit?"的中":"不的中"}</button>
+      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.betType)} ${esc(b.horses)}</span>
+      <input class="s-ret num" type="number" inputmode="numeric" placeholder="払戻¥" value="${esc(b.returned)}"
+        style="width:100px;display:${b.hit?"block":"none"}">`;
+    const hitBtn=row.querySelector(".s-hit"),ret=row.querySelector(".s-ret");
+    hitBtn.onclick=()=>{
+      b.hit=!b.hit;
+      if(b.hit&&b.odds&&!ret.value)ret.value=Math.round((Number(b.stake)||0)*Number(b.odds));
+      if(!b.hit)ret.value="";
+      hitBtn.textContent=b.hit?"的中":"不的中";
+      hitBtn.style.background=b.hit?"var(--win)":"transparent";
+      hitBtn.style.color=b.hit?"#fff":"var(--ink-soft)";
+      hitBtn.style.borderColor=b.hit?"var(--win)":"#C9BD9F";
+      ret.style.display=b.hit?"block":"none";
+    };
+    ret.oninput=()=>{b.returned=ret.value;};
+    row._bet=b;row._ret=ret;
+    betsEl.appendChild(row);
+  });
+
+  let intuitionResult=r.intuitionResult||"";
+  const seg=document.getElementById("s-intuition");
+  if(seg){
+    const paint=()=>{
+      seg.querySelectorAll("button").forEach(b=>{
+        const on=b.dataset.v===intuitionResult;
+        b.classList.toggle("on",on);
+        if(on){
+          b.style.background=intuitionResult==="hit"?"var(--turf)":intuitionResult==="miss"?"var(--lose)":"var(--ink-soft)";
+          b.style.color="#fff";b.style.borderColor="transparent";
+        }else{b.style.background="transparent";b.style.color="var(--ink-soft)";b.style.borderColor="#C9BD9F";}
+      });
+    };
+    seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{intuitionResult=b.dataset.v;paint();});
+    paint();
+  }
+
+  document.getElementById("s-save").onclick=()=>{
+    betsEl.querySelectorAll(":scope > div").forEach(row=>{
+      row._bet.returned=row._bet.hit?row._ret.value:"";
+    });
+    r.review=document.getElementById("s-review").value;
+    r.intuitionResult=intuitionResult;
+    r.settled=true;
+    const i=data.races.findIndex(x=>x.id===r.id);
+    if(i>=0)data.races[i]=r;
+    root.innerHTML="";
+    commit();
+  };
+}
+
+/* ============================================================
+   統計タブ
+   ============================================================ */
+function renderStats(m){
+  const total=aggregate(data.races);
+  const settled=data.races.filter(r=>r.settled&&r.status!=="pass");
+  const passes=data.races.filter(r=>r.status==="pass");
+  const judged=data.races.filter(r=>r.settled&&r.intuition&&(r.intuitionResult==="hit"||r.intuitionResult==="miss"));
+  const iHits=judged.filter(r=>r.intuitionResult==="hit").length;
+
+  if(!settled.length&&!passes.length){
+    m.innerHTML=`<div class="empty">決算済みのレースが入ると、ここに数字が立ち上がる。</div>`;
+    return;
+  }
+  const row=(k,v,c,bold)=>`<div class="row"><span class="k">${k}</span>
+    <span class="num" style="${c?`color:${c};`:""}${bold?"font-weight:700":""}">${v}</span></div>`;
+  const netC=n=>n>0?"var(--win)":n<0?"var(--lose-l)":"";
+
+  let html=`<div class="stat-card"><div class="stat-title">全体</div>
+    ${row("投資",yenP(total.stake))}
+    ${row("回収",yenP(total.returned))}
+    ${row("収支",yen(total.net),netC(total.net),true)}
+    ${row("回収率",total.roi===null?"—":total.roi.toFixed(1)+"%","var(--lamp)",true)}
+    ${row("レース的中率",total.raceHitRate===null?"—":total.raceHitRate.toFixed(0)+"%")}
+    ${row("買い目的中率",total.betHitRate===null?"—":total.betHitRate.toFixed(0)+`%（${total.hitBets}/${total.betCount}）`)}
+    ${row("見送り",passes.length+"回")}
+  </div>`;
+
+  let kindRows="";
+  RACE_KINDS.forEach(k=>{
+    const a=aggregate(data.races,r=>r.kind===k);
+    if(!a.n)return;
+    kindRows+=row(`${k}（${a.n}戦）`,`${yen(a.net)}・回収率${a.roi===null?"—":a.roi.toFixed(0)+"%"}`,netC(a.net));
+  });
+  if(kindRows)html+=`<div class="stat-card"><div class="stat-title">区分別（検証戦 → 本決戦のループ）</div>${kindRows}</div>`;
+
+  const byType={};
+  settled.forEach(r=>r.bets.forEach(b=>{
+    if(!byType[b.betType])byType[b.betType]={stake:0,returned:0,n:0,hits:0};
+    byType[b.betType].stake+=Number(b.stake)||0;
+    byType[b.betType].returned+=Number(b.returned)||0;
+    byType[b.betType].n++;if(b.hit)byType[b.betType].hits++;
+  }));
+  let typeRows="";
+  Object.entries(byType).forEach(([t,v])=>{
+    const net=v.returned-v.stake;
+    typeRows+=row(`${t}（${v.hits}/${v.n}）`,`${yen(net)}・回収率${v.stake?((v.returned/v.stake)*100).toFixed(0)+"%":"—"}`,netC(net));
+  });
+  if(typeRows)html+=`<div class="stat-card"><div class="stat-title">式別</div>${typeRows}</div>`;
+
+  html+=`<div class="stat-card"><div class="stat-title">直感の精度</div>`;
+  if(!judged.length){
+    html+=`<div style="font-size:13px;color:var(--text-dim)">答え合わせ済みの直感がまだない。買う前に直感欄を埋めて、決算で答え合わせをすると、ここに直感の戦績が積み上がる。</div>`;
+  }else{
+    html+=row("答え合わせ済み",judged.length+"件")
+      +row("直感的中",`${iHits}件（${(iHits/judged.length*100).toFixed(0)}%）`,"var(--turf)",true)
+      +`<div style="font-size:11.5px;color:var(--text-dim);margin-top:6px">※「なんか好き」が統計になる欄。50%を大きく超えてくるなら、それは幹だ。</div>`;
+  }
+  html+=`</div>`;
+
+  const byMonth={};
+  settled.forEach(r=>{
+    const mo=(r.date||"").slice(0,7)||"不明";
+    if(!byMonth[mo])byMonth[mo]={stake:0,returned:0};
+    const t=raceTotals(r);
+    byMonth[mo].stake+=t.stake;byMonth[mo].returned+=t.returned;
+  });
+  const months=Object.entries(byMonth).sort((a,b)=>b[0].localeCompare(a[0]));
+  if(months.length){
+    html+=`<div class="stat-card"><div class="stat-title">月別収支</div>`;
+    months.forEach(([mo,v])=>{const net=v.returned-v.stake;html+=row(mo,yen(net),netC(net));});
+    html+=`</div>`;
+  }
+  m.innerHTML=html;
+}
+
+/* ============================================================
+   教訓タブ
+   ============================================================ */
+function renderLessons(m){
+  m.innerHTML=`<div style="font-size:12.5px;color:var(--text-dim);line-height:1.8;margin-bottom:14px">
+    負けからも勝ちからも、検証メモから教訓に昇格させてここに刻む。<br>物語化して矮小化しない。そのまま書く。</div>
+    <div id="lesson-list"></div>
+    <div class="stat-card" style="margin-top:18px">
+      <div class="stat-title">教訓を刻む</div>
+      <textarea id="le-text" rows="2" placeholder="例：人気薄の逃げ馬は、展開が向く根拠があるなら拾う"></textarea>
+      <input id="le-source" placeholder="出どころ（レース名など）" style="margin-top:8px">
+      <button id="le-add" style="margin-top:10px;width:100%;background:var(--turf);color:#fff;border-radius:8px;
+        padding:10px 0;font-weight:800;font-size:14px;font-family:var(--f-disp);letter-spacing:.15em">刻む</button>
+    </div>`;
+
+  const list=m.querySelector("#lesson-list");
+  data.lessons.forEach((l,i)=>{
+    const num=i<10?KANJI[i]:String(i+1);
+    const div=document.createElement("div");
+    div.className="lesson";
+    div.innerHTML=`<div class="lesson-num">${num}</div>
+      <div style="flex:1;min-width:0">
+        <div class="disp" style="font-weight:700;font-size:15.5px;line-height:1.5">${esc(l.text)}</div>
+        <div style="font-size:11px;color:var(--ink-soft);margin-top:4px">${esc(l.source)}　${esc(l.date)}</div>
+      </div>
+      <button class="le-del" style="color:#B5A883;font-size:15px;flex-shrink:0;line-height:1">×</button>`;
+    div.querySelector(".le-del").onclick=()=>{
+      if(confirm(`「${l.text}」を消すか？`)){
+        data.lessons=data.lessons.filter(x=>x.id!==l.id);commit();
+      }
+    };
+    list.appendChild(div);
+  });
+
+  m.querySelector("#le-add").onclick=()=>{
+    const t=m.querySelector("#le-text").value.trim();
+    if(!t)return;
+    data.lessons.push({id:uid(),text:t,
+      source:m.querySelector("#le-source").value.trim()||"—",
+      date:new Date().toISOString().slice(0,10)});
+    commit();renderLessons(document.getElementById("main"));
+  };
+}
+
+/* ============================================================
+   控え（エクスポート / インポート）
+   ============================================================ */
+document.getElementById("backup-btn").onclick=()=>{
+  const root=document.getElementById("modal-root");
+  root.innerHTML=`<div class="modal-bg"><div class="modal">
+    <h2>帳簿の控え</h2>
+    <div style="font-size:13px;line-height:1.8;color:var(--ink-soft)">
+      帳簿のデータはこの端末のブラウザに保存されている。<br>
+      別の端末に移す時、機種変更の前、念のための写し——「控えを取る」でファイルに書き出せる。<br>
+      取り込みは<b>今の帳簿を控えの内容で置き換える</b>から気をつけろ。</div>
+    <button id="b-export" class="btn-lamp" style="margin-top:16px">控えを取る（書き出し）</button>
+    <button id="b-import" style="margin-top:10px;width:100%;border:1.5px dashed #B5A883;color:var(--ink-soft);
+      border-radius:8px;padding:11px 0;font-size:14px;font-weight:700">控えから戻す（取り込み）</button>
+    <input type="file" id="b-file" accept=".json,application/json" style="display:none">
+    <button id="b-close" class="btn-ghost" style="margin-top:14px;width:100%;padding:10px 0">閉じる</button>
+  </div></div>`;
+
+  const bg=root.querySelector(".modal-bg");
+  bg.onclick=e=>{if(e.target===bg)root.innerHTML="";};
+  document.getElementById("b-close").onclick=()=>root.innerHTML="";
+
+  document.getElementById("b-export").onclick=()=>{
+    const payload={app:"灯守班帳簿",version:1,exportedAt:new Date().toISOString(),data};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download=`灯守班帳簿_控え_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  };
+
+  document.getElementById("b-import").onclick=()=>document.getElementById("b-file").click();
+  document.getElementById("b-file").onchange=e=>{
+    const file=e.target.files[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const parsed=JSON.parse(reader.result);
+        const incoming=parsed.data&&parsed.data.races?parsed.data:(parsed.races?parsed:null);
+        if(!incoming)throw new Error("形式不明");
+        const n=incoming.races.length;
+        if(confirm(`控えに ${n} レース分の記録がある。今の帳簿を置き換えるか？（この操作は戻せない）`)){
+          data=incoming;
+          commit();
+          root.innerHTML="";
+        }
+      }catch(err){
+        alert("この控えは読めなかった。灯守班帳簿で書き出したJSONファイルか確認してくれ。");
+      }
+    };
+    reader.readAsText(file);
+  };
+};
+
+/* ---------- 起動 ---------- */
+renderAll();
+
+/* ---------- オフライン対応（service worker） ---------- */
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
